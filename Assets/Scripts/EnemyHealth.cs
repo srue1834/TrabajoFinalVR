@@ -10,30 +10,39 @@ public class EnemyHealth : MonoBehaviour
     private bool isDead = false;
 
     [Header("Knockback")]
-    [SerializeField] private float knockbackForce = 2.5f;
-    [SerializeField] private float knockbackDuration = 0.2f;
+    [SerializeField] private float knockbackDistance = 0.6f;
+    [SerializeField] private float knockbackDuration = 0.15f;
+    
 
     private NavMeshAgent agent;
     private Rigidbody rb;
     private EnemyCapsuleAI enemyAI;
+    private bool isBeingKnockedBack = false;
 
+    private Animator animator;
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
         rb = GetComponent<Rigidbody>();
         enemyAI = GetComponent<EnemyCapsuleAI>();
+        animator = GetComponentInChildren<Animator>();
     }
 
     public void TakeArrowHit(Vector3 hitFromPosition)
     {
-        if (isDead) return;
+        if (isDead || isBeingKnockedBack) return;
 
         currentHits++;
+
+        if (animator != null)
+        {
+            animator.SetTrigger("Hit");
+        }
         Debug.Log(gameObject.name + " recibió flechazo. Total: " + currentHits + " / " + maxHits);
 
         if (currentHits >= maxHits)
         {
-            Die(hitFromPosition);
+            Die();
         }
         else
         {
@@ -43,61 +52,61 @@ public class EnemyHealth : MonoBehaviour
 
     private IEnumerator ApplyKnockback(Vector3 hitFromPosition)
     {
+        isBeingKnockedBack = true;
+
         if (agent != null)
         {
             agent.isStopped = true;
-            agent.enabled = false;
+            agent.updatePosition = false;
         }
 
-        if (rb != null)
+        Vector3 direction = (transform.position - hitFromPosition).normalized;
+        direction.y = 0f;
+
+        Vector3 startPos = transform.position;
+        Vector3 targetPos = startPos + direction * knockbackDistance;
+
+        float elapsed = 0f;
+
+        while (elapsed < knockbackDuration)
         {
-            Vector3 direction = (transform.position - hitFromPosition).normalized;
-            direction.y = 0f;
-
-            rb.linearVelocity = Vector3.zero;
-            rb.AddForce(direction * knockbackForce, ForceMode.Impulse);
+            elapsed += Time.deltaTime;
+            float t = elapsed / knockbackDuration;
+            transform.position = Vector3.Lerp(startPos, targetPos, t);
+            yield return null;
         }
 
-        yield return new WaitForSeconds(knockbackDuration);
+        transform.position = targetPos;
 
         if (!isDead && agent != null)
         {
-            agent.enabled = true;
+            agent.Warp(transform.position);
+            agent.updatePosition = true;
             agent.isStopped = false;
         }
+
+        isBeingKnockedBack = false;
     }
 
-    private void Die(Vector3 hitFromPosition)
+    private void Die()
     {
         isDead = true;
         Debug.Log(gameObject.name + " murió.");
 
-        if (enemyAI != null)
+        if (animator != null)
         {
-            enemyAI.enabled = false;
+            animator.SetBool("IsWalking", false);
+            animator.SetTrigger("Die");
         }
+
+        if (enemyAI != null)
+            enemyAI.enabled = false;
 
         if (agent != null)
         {
             agent.isStopped = true;
             agent.enabled = false;
         }
-
-        StartCoroutine(ApplyFinalKnockback(hitFromPosition));
-    }
-
-    private IEnumerator ApplyFinalKnockback(Vector3 hitFromPosition)
-    {
-        if (rb != null)
-        {
-            Vector3 direction = (transform.position - hitFromPosition).normalized;
-            direction.y = 0f;
-
-            rb.linearVelocity = Vector3.zero;
-            rb.AddForce(direction * knockbackForce, ForceMode.Impulse);
-        }
-
-        yield return new WaitForSeconds(knockbackDuration);
 
         if (rb != null)
         {
@@ -106,8 +115,14 @@ public class EnemyHealth : MonoBehaviour
         }
     }
 
+    
     public bool IsDead()
     {
         return isDead;
+    }
+
+    public bool IsBeingKnockedBack()
+    {
+        return isBeingKnockedBack;
     }
 }

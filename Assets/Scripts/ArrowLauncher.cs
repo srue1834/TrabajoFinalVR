@@ -13,10 +13,14 @@ public class ArrowLauncher : MonoBehaviour
     private bool _inAir = false;
     private XRPullInteractable _pullInteractable;
 
+    public bool HasBeenReleased { get; private set; } = false;
+
     private void Awake()
     {
         InitializeComponents();
         SetPhysics(false);
+
+        HasBeenReleased = false;
     }
 
     private void InitializeComponents()
@@ -50,7 +54,9 @@ public class ArrowLauncher : MonoBehaviour
         }
 
         gameObject.transform.parent = null;
-        _inAir = true; 
+        _inAir = true;
+        HasBeenReleased = true;
+
         SetPhysics(true);
 
         Vector3 force = transform.forward * value * _speed;

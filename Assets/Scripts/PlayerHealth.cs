@@ -20,11 +20,24 @@ public class PlayerHealth : MonoBehaviour
     [Header("UI Game Over")]
     public GameObject gameOverPanel;
 
+    [Header("Knockback")]
+    [SerializeField] private CharacterController characterController;
+    [SerializeField] private float knockbackDistance = 0.35f;
+    [SerializeField] private float knockbackDuration = 0.12f;
+
+    private Coroutine knockbackRoutine;
+
     private Coroutine pulseRoutine;
+
 
     void Start()
     {
         Debug.Log("PlayerHealth iniciado");
+
+        if (characterController == null)
+        {
+            characterController = GetComponent<CharacterController>();
+        }
 
         if (damageOverlay != null)
         {
@@ -60,7 +73,7 @@ public class PlayerHealth : MonoBehaviour
         }
     }
 
-    public void TakeHit()
+    public void TakeHit(Transform attacker = null)
     {
         if (isDead) return;
 
@@ -68,6 +81,16 @@ public class PlayerHealth : MonoBehaviour
         Debug.Log("Golpe recibido. Total: " + currentHits + " / " + maxHits);
 
         ShowDamageEffect();
+
+        if (attacker != null)
+        {
+            if (knockbackRoutine != null)
+            {
+                StopCoroutine(knockbackRoutine);
+            }
+
+            knockbackRoutine = StartCoroutine(PlayerKnockback(attacker));
+        }
 
         if (currentHits >= maxHits)
         {
@@ -127,6 +150,29 @@ public class PlayerHealth : MonoBehaviour
 
         rt.localScale = originalScale;
     }
+
+    private IEnumerator PlayerKnockback(Transform attacker)
+    {
+        if (characterController == null || attacker == null)
+            yield break;
+
+        Vector3 direction = transform.position - attacker.position;
+        direction.y = 0f;
+        direction.Normalize();
+
+        float elapsed = 0f;
+
+        while (elapsed < knockbackDuration)
+        {
+            elapsed += Time.deltaTime;
+
+            Vector3 movement = direction * (knockbackDistance / knockbackDuration) * Time.deltaTime;
+            characterController.Move(movement);
+
+            yield return null;
+        }
+    }
+
 
     void Die()
     {

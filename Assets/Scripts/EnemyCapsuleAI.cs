@@ -23,10 +23,14 @@ public class EnemyCapsuleAI : MonoBehaviour
     private PlayerHealth playerHealth;
     private EnemyHealth enemyHealth;
 
+    private Animator animator;
+
     void Start()
     {
-        enemyHealth = GetComponent<EnemyHealth>();
         agent = GetComponent<NavMeshAgent>();
+        enemyHealth = GetComponent<EnemyHealth>();
+
+        animator = GetComponentInChildren<Animator>();
 
         if (player == null)
         {
@@ -35,6 +39,9 @@ public class EnemyCapsuleAI : MonoBehaviour
             {
                 player = playerObj.transform;
                 playerHealth = playerObj.GetComponent<PlayerHealth>();
+
+                if (playerHealth == null)
+                    playerHealth = playerObj.GetComponentInChildren<PlayerHealth>();
             }
         }
 
@@ -48,7 +55,12 @@ public class EnemyCapsuleAI : MonoBehaviour
 
     void Update()
     {
-        if (enemyHealth != null && enemyHealth.IsDead()) return;
+        if (enemyHealth != null)
+        {
+            if (enemyHealth.IsDead()) return;
+            if (enemyHealth.IsBeingKnockedBack()) return;
+        }
+
         if (player == null || agent == null) return;
 
         float distance = Vector3.Distance(transform.position, player.position);
@@ -64,10 +76,20 @@ public class EnemyCapsuleAI : MonoBehaviour
             {
                 agent.isStopped = false;
                 agent.SetDestination(player.position);
+
+                if (animator != null)
+                {
+                    animator.SetBool("IsWalking", true);
+                }
             }
             else
             {
                 agent.isStopped = true;
+
+                if (animator != null)
+                {
+                    animator.SetBool("IsWalking", false);
+                }
 
                 Vector3 lookPos = player.position - transform.position;
                 lookPos.y = 0f;
@@ -111,21 +133,19 @@ public class EnemyCapsuleAI : MonoBehaviour
 
         Debug.Log(gameObject.name + " golpeó al jugador");
 
+        if (animator != null)
+        {
+            animator.SetBool("IsWalking", false );
+            animator.ResetTrigger("Hit");
+            animator.SetTrigger("Attack");
+        }
+
         if (playerHealth != null)
         {
-            playerHealth.TakeHit();
+            playerHealth.TakeHit(transform);
         }
 
         yield return new WaitForSeconds(attackCooldown);
         canAttack = true;
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position, detectionRadius);
-
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, attackRange);
     }
 }

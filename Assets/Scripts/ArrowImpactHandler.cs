@@ -26,8 +26,14 @@ public class ArrowImpactHandler : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (_hasHit || ((1 << collision.gameObject.layer) & _ignoreLayers) != 0) 
-        { 
+        if (_hasHit || ((1 << collision.gameObject.layer) & _ignoreLayers) != 0)
+        {
+            return;
+        }
+
+        if (_arrowLauncher != null && !_arrowLauncher.HasBeenReleased)
+        {
+            Debug.Log("La flecha tocó algo, pero aún está en el arco. No hace daño.");
             return;
         }
 
@@ -44,16 +50,20 @@ public class ArrowImpactHandler : MonoBehaviour
         if (enemyHealth != null)
         {
             enemyHealth.TakeArrowHit(transform.position);
+
+            // No pegar la flecha al enemigo para evitar glitch.
+            Destroy(gameObject);
+            return;
         }
 
         if (_explodeOnImpact)
         {
             HandleExplosion();
-        } else
+        }
+        else
         {
             HandleStick(collision);
         }
-
     }
 
     private void HandleExplosion()
