@@ -8,20 +8,21 @@ public class ArrowSpawner : MonoBehaviour
     [SerializeField] private GameObject _notchPoint;
     [SerializeField] private float _spawnDelay = 1f;
 
-    private XRGrabInteractable _bow;
     private XRPullInteractable _pullInteractable;
     private bool _arrowNotched = false;
     private GameObject _currentArrow = null;
 
     private void Start()
     {
-        _bow = GetComponent<XRGrabInteractable>();
         _pullInteractable = GetComponentInChildren<XRPullInteractable>();
 
-        if (_pullInteractable != null )
+        if (_pullInteractable != null)
         {
             _pullInteractable.PullActionReleased += NotchEmpty;
         }
+
+        StartCoroutine(DelayedSpawn());
+        _arrowNotched = true;
     }
 
     private void OnDestroy()
@@ -32,31 +33,44 @@ public class ArrowSpawner : MonoBehaviour
         }
     }
 
-    private void Update()
+    private void OnEnable()
     {
-        if (_bow.isSelected && !_arrowNotched)
+        if (!_arrowNotched && _currentArrow == null)
         {
             _arrowNotched = true;
             StartCoroutine(DelayedSpawn());
         }
-        
-        if (!_bow.isSelected && _currentArrow != null)
+    }
+
+    private void OnDisable()
+    {
+        if (_currentArrow != null)
         {
             Destroy(_currentArrow);
-            NotchEmpty(1f);
-        } 
-        
+            _currentArrow = null;
+        }
+
+        _arrowNotched = false;
     }
 
     private void NotchEmpty(float value)
     {
-        _arrowNotched = false; 
+        _arrowNotched = false;
         _currentArrow = null;
+
+        if (gameObject.activeInHierarchy)
+        {
+            _arrowNotched = true;
+            StartCoroutine(DelayedSpawn());
+        }
     }
 
     private IEnumerator DelayedSpawn()
     {
         yield return new WaitForSeconds(_spawnDelay);
+
+        if (!gameObject.activeInHierarchy || _currentArrow != null)
+            yield break;
 
         _currentArrow = Instantiate(_arrowPrefab, _notchPoint.transform);
 

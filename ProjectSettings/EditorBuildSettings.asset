@@ -6,8 +6,14 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
+    path: Assets/Scenes/1 Start Scene.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
+    path: Assets/Scenes/RoomScene.unity
+    guid: a47c0bc0c218af145b9c8aeadea4e7a9
+  - enabled: 1
+    path: Assets/Scenes/VRScene.unity
+    guid: 23aa73bc94571f74bb96564278c1e326
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 48446478d167cf549b4fba2c92f975ef, type: 2}

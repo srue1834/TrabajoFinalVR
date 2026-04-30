@@ -19,6 +19,8 @@ public class EnemyHealth : MonoBehaviour
     private EnemyCapsuleAI enemyAI;
     private bool isBeingKnockedBack = false;
 
+    private GameWinManager winManager;
+
     private Animator animator;
     private void Awake()
     {
@@ -26,6 +28,8 @@ public class EnemyHealth : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         enemyAI = GetComponent<EnemyCapsuleAI>();
         animator = GetComponentInChildren<Animator>();
+
+        winManager = FindFirstObjectByType<GameWinManager>();
     }
 
     public void TakeArrowHit(Vector3 hitFromPosition)
@@ -92,6 +96,12 @@ public class EnemyHealth : MonoBehaviour
     {
         isDead = true;
         Debug.Log(gameObject.name + " murió.");
+
+        if (winManager != null)
+        {
+            winManager.RegisterEnemyKilled();
+        }
+
 
         if (animator != null)
         {

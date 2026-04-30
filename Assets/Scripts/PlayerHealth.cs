@@ -6,9 +6,17 @@ using System.Collections;
 public class PlayerHealth : MonoBehaviour
 {
     [Header("Vida")]
-    public int maxHits = 3;
+    public int maxHits = 5;
     private int currentHits = 0;
     private bool isDead = false;
+
+
+    [Header("Knockback")]
+    [SerializeField] private CharacterController characterController;
+    [SerializeField] private float knockbackDistance = 0.35f;
+    [SerializeField] private float knockbackDuration = 0.12f;
+
+    private Coroutine knockbackRoutine;
 
     [Header("UI Daño")]
     public Image damageOverlay;
@@ -20,24 +28,14 @@ public class PlayerHealth : MonoBehaviour
     [Header("UI Game Over")]
     public GameObject gameOverPanel;
 
-    [Header("Knockback")]
-    [SerializeField] private CharacterController characterController;
-    [SerializeField] private float knockbackDistance = 0.35f;
-    [SerializeField] private float knockbackDuration = 0.12f;
-
-    private Coroutine knockbackRoutine;
+    [Header("HUD")]
+    [SerializeField] private GameHUD gameHUD;
 
     private Coroutine pulseRoutine;
-
 
     void Start()
     {
         Debug.Log("PlayerHealth iniciado");
-
-        if (characterController == null)
-        {
-            characterController = GetComponent<CharacterController>();
-        }
 
         if (damageOverlay != null)
         {
@@ -61,6 +59,16 @@ public class PlayerHealth : MonoBehaviour
         {
             Debug.LogWarning("GameOverPanel NO está asignado en PlayerHealth");
         }
+
+        if (characterController == null)
+        {
+            characterController = GetComponent<CharacterController>();
+        }
+
+        if (gameHUD != null)
+        {
+            gameHUD.UpdateHealth(currentHits, maxHits);
+        }
     }
 
     void Update()
@@ -79,6 +87,11 @@ public class PlayerHealth : MonoBehaviour
 
         currentHits++;
         Debug.Log("Golpe recibido. Total: " + currentHits + " / " + maxHits);
+
+        if (gameHUD != null)
+        {
+            gameHUD.UpdateHealth(currentHits, maxHits);
+        }
 
         ShowDamageEffect();
 
@@ -179,6 +192,11 @@ public class PlayerHealth : MonoBehaviour
         isDead = true;
         Debug.Log("Jugador muerto - entrando en Die()");
 
+        if (gameHUD != null)
+        {
+            gameHUD.HideHUD();
+        }
+
         if (gameOverPanel != null)
         {
             gameOverPanel.SetActive(true);
@@ -191,6 +209,8 @@ public class PlayerHealth : MonoBehaviour
 
         Time.timeScale = 0f;
     }
+
+
 
     public void RestartGame()
     {
